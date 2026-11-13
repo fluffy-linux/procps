@@ -65,7 +65,7 @@ int main(int argc, char **argv)
     int signo, i;
     long pid;
     int exitvalue = EXIT_SUCCESS;
-    int optindex;
+    int optindex, previous_optind;
     union sigval sigval;
     bool use_sigqueue = false;
     char *sig_option;
@@ -94,7 +94,9 @@ int main(int argc, char **argv)
         signo = SIGTERM;
 
     opterr=0; /* suppress errors on -123 */
-    while ((i = getopt_long(argc, argv, "l::Ls:hVq:", longopts, &optindex)) != -1)
+    for (previous_optind = optind;
+         (i = getopt_long(argc, argv, "l::Ls:hVq:", longopts, &optindex)) != -1;
+         previous_optind = optind)
         switch (i) {
         case 'l':
             sig_option = NULL;
@@ -132,9 +134,15 @@ int main(int argc, char **argv)
                 warnx(_("invalid argument %c"), optopt);
                 print_usage(stderr);
             } else {
-                /* Special case for signal digit negative
-                 * PIDs */
-                pid = strtol_or_err(argv[optind], _("failed to parse argument"));
+                /* getopt advances past a complete one-digit option, but
+                 * stays on the current argument for a multi-digit PID.
+                 * Only recover an argument consumed by this call. */
+                const char *pid_arg = argv[optind];
+                if (optind > previous_optind && argv[optind - 1][0] == '-' &&
+                    argv[optind - 1][1] == optopt &&
+                    argv[optind - 1][2] == '\0')
+                    pid_arg = argv[optind - 1];
+                pid = strtol_or_err(pid_arg, _("failed to parse argument"));
 		if (execute_kill((pid_t) pid, signo, use_sigqueue, sigval) != 0)
 		    exitvalue = EXIT_FAILURE;
                 exit(exitvalue);

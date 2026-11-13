@@ -1,0 +1,127 @@
+# Check negative PID parsing without delivering signals.  Signal 0 only checks
+# permissions, and strace also replaces kill and rt_sigqueueinfo with EPERM.
+set kill ${topdir}src/kill
+
+if { ![file exists $kill] } {
+    untested "kill negative PIDs (not built)"
+    return
+}
+
+set strace [auto_execok strace]
+if { $strace eq "" } {
+    unsupported "kill negative PIDs (strace unavailable)"
+    return
+}
+
+proc trace_kill_pids {arguments {syscall kill}} {
+    global kill strace
+    set channel [file tempfile tracefile]
+    close $channel
+    set result [catch {
+        exec {*}$strace -qq -e trace=kill,rt_sigqueueinfo \
+            -e inject=kill,rt_sigqueueinfo:error=EPERM \
+            -o $tracefile $kill {*}$arguments 2>@1
+    } output options]
+    set channel [open $tracefile r]
+    set trace [read $channel]
+    close $channel
+    file delete $tracefile
+
+    # An injected EPERM and a rejected malformed PID both exit with failure.
+    set failed [expr {$result == 1 &&
+        [dict exists $options -errorcode] &&
+        [lindex [dict get $options -errorcode] 0] eq "CHILDSTATUS" &&
+        [lindex [dict get $options -errorcode] 2] == 1}]
+    set pids {}
+    foreach line [split [string trim $trace] "\n"] {
+        if { $line eq "" } { continue }
+        if { ![regexp {^(kill|rt_sigqueueinfo)\((-?[0-9]+), 0(, \{.*\})?\) += -1 EPERM .*\(INJECTED\)$} $line match actual_syscall pid] || $actual_syscall ne $syscall } {
+            return [list 0 {} "$output\n$trace"]
+        }
+        lappend pids $pid
+    }
+    return [list $failed $pids "$output\n$trace"]
+}
+
+# Check both paths on this process before probing any negative target.
+foreach {arguments syscall} [list [list -0 -- [pid]] kill \
+    [list -0 -q 7 -- [pid]] rt_sigqueueinfo] {
+    lassign [trace_kill_pids $arguments $syscall] intercepted pids output
+    if { !$intercepted || $pids ne [list [pid]] } {
+        verbose -log $output
+        unsupported "kill negative PIDs ($syscall injection unavailable)"
+        return
+    }
+}
+
+set had_posixly_correct [info exists env(POSIXLY_CORRECT)]
+if { $had_posixly_correct } {
+    set saved_posixly_correct $env(POSIXLY_CORRECT)
+    unset env(POSIXLY_CORRECT)
+}
+
+# The option-parser path historically exits after the first negative target.
+# A following operand must not replace that target.
+foreach {arguments expected} {
+    {-0 -1443247} {-1443247}
+    {-0 -432} {-432}
+    {-0 -10} {-10}
+    {-0 -1} {-1}
+    {-0 -2} {-2}
+    {-0 -9} {-9}
+    {-0 -0} {0}
+    {-0 -1 123} {-1}
+    {-0 -2 -234} {-2}
+    {-0 -- -1443247} {-1443247}
+    {-0 -- -1} {-1}
+    {-0 -- -2} {-2}
+    {-0 -- 0} {0}
+    {-0 1443247} {1443247}
+    {-0 -- 123 456} {123 456}
+    {-0 -123x} {}
+} {
+    set test "kill PID parsing: $arguments"
+    lassign [trace_kill_pids $arguments] failed actual output
+    if { $failed && $actual eq $expected } {
+        pass $test
+    } else {
+        verbose -log "expected PIDs: $expected; actual PIDs: $actual\n$output"
+        fail $test
+    }
+}
+
+# A consumed queue value can resemble the current negative PID.  Cover both
+# separated and attached option arguments, with and without option permutation.
+foreach posix_mode {0 1} {
+    if { $posix_mode } { set env(POSIXLY_CORRECT) 1 }
+    foreach {arguments expected} {
+        {-0 -q -1 -123} {-123}
+        {-0 -q -1 -10} {-10}
+        {-0 -q -2 -234} {-234}
+        {-0 --queue -1 -123} {-123}
+        {-0 -q -1 -1} {-1}
+        {-0 -q -1 -1 123} {-1}
+        {-0 -q -2 -2 -234} {-2}
+        {-0 -q -2 -123} {-123}
+        {-0 -q 5 -123} {-123}
+        {-0 -q-1 -123} {-123}
+        {-0 --queue=-1 -123} {-123}
+        {-0 -q -12 -123} {-123}
+        {-0 -q -1 -- -123} {-123}
+        {-0 -q -1 -- 123} {123}
+    } {
+        set test "kill queued PID parsing (POSIX=$posix_mode): $arguments"
+        lassign [trace_kill_pids $arguments rt_sigqueueinfo] failed actual output
+        if { $failed && $actual eq $expected } {
+            pass $test
+        } else {
+            verbose -log "expected PIDs: $expected; actual PIDs: $actual\n$output"
+            fail $test
+        }
+    }
+}
+unset env(POSIXLY_CORRECT)
+
+if { $had_posixly_correct } {
+    set env(POSIXLY_CORRECT) $saved_posixly_correct
+}

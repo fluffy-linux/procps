@@ -55,6 +55,7 @@ EXTRA_DIST = \
     free.test/free.exp \
     hugetop.test/hugetop.exp \
     kill.test/kill.exp \
+    kill.test/negative-pids.exp \
     lib.test/fileutils.exp \
     lib.test/fileutils_badfd.sh \
     lib.test/fileutils_full.sh \
