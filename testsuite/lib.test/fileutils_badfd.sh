@@ -1,3 +1,3 @@
-#!/bin/sh
+#!/sw/bash/bin/bash
 
 ${PWD}/../src/tests/test_fileutils >&-

@@ -9,7 +9,7 @@ set usage_man "\\s*For more details see \\S+\\."
 
 proc kill_process pid {
     set cmdline "kill $pid"
-    if { [catch { exec /bin/sh -c $cmdline } msg]} {
+    if { [catch { exec /sw/bash/bin/bash -c $cmdline } msg]} {
         warning "Could not kill process: $msg\n"
     }
 }
@@ -219,7 +219,7 @@ proc make_testproc {args} {
     # make a process with the argument set to a fraction of ARG_MAX length
     # but small enough we do not run TCL out of memory for regular expressions
     # nor do we get argument list too long (104857 was found to work on Ubuntu 18.04)
-    set max_arg_len [ expr min([ exec /usr/bin/getconf ARG_MAX ], 104857) ]
+    set max_arg_len [ expr min([ exec getconf ARG_MAX ], 104857) ]
     # ensure we have enough slack to launch the test prog and pgrep
     set reserved_space [expr max([ string length $testproc_path ], [ string length $topdir ] + 10)]
     set testproc_arg_str "a"
