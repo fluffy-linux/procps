@@ -1030,6 +1030,10 @@ static int signal_option(int *argc, char **argv)
 
 static int pidfd_open (pid_t pid, unsigned int flags)
 {
+#if defined(__CYGWIN__) || defined(__GNU__)
+    errno = ENOSYS;
+    return -1;
+#endif /* CYGWIN || GNU */
 	return syscall(SYS_pidfd_open, pid, flags);
 }
 #endif
@@ -1047,6 +1051,10 @@ static int pidfd_open (pid_t pid, unsigned int flags)
 static int pidfd_send_signal(int pidfd, int sig, siginfo_t *info,
         unsigned int flags)
 {
+#if defined(__CYGWIN__) || defined(__GNU__)
+    errno = ENOSYS;
+    return -1;
+#endif /* CYGWIN || GNU */
     return syscall(SYS_pidfd_send_signal, pidfd, sig, info, flags);
 }
 #endif
@@ -1063,6 +1071,10 @@ static int pidfd_send_signal(int pidfd, int sig, siginfo_t *info,
 
 static int process_mrelease(int pidfd, unsigned int flags)
 {
+#if defined(__CYGWIN__) || defined(__GNU__)
+    errno = ENOSYS;
+    return -1;
+#endif /* CYGWIN || GNU */
 	return syscall(SYS_process_mrelease, pidfd, flags);
 }
 #endif

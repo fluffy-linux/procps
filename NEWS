@@ -2,6 +2,7 @@ procps-ng-NEXT
 ---------------
   * library
     internal: Add CLOCK_BOOTIME and OPATH defaults
+  * pgrep: Add bypass for syscalls for Hurd and Cygwin
 
 procps-ng-4.0.8
 ---------------
