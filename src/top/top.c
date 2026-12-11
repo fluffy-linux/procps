@@ -63,10 +63,6 @@
 #define CLOCK_BOOTTIME CLOCK_MONOTONIC
 #endif
 
-#ifndef CLOCK_BOOTTIME
-#define CLOCK_BOOTTIME CLOCK_MONOTONIC
-#endif
-
 /*######  Miscellaneous global stuff  ####################################*/
 
         /* The original and new terminal definitions

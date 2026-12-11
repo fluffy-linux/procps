@@ -60,9 +60,6 @@
 // #define ITEMTABLE_DEBUG //----------------------------------------------- |
 // ------------------------------------------------------------------------- +
 
-#ifndef CLOCK_BOOTTIME
-#define CLOCK_BOOTTIME CLOCK_MONOTONIC
-#endif
 
 struct stacks_extent {
     int ext_numstacks;

@@ -48,10 +48,6 @@
 #define CLOCK_BOOTTIME CLOCK_MONOTONIC
 #endif
 
-#ifndef CLOCK_BOOTTIME
-#define CLOCK_BOOTTIME CLOCK_MONOTONIC
-#endif
-
 #define UPTIME_FILE "/proc/uptime"
 
 #define UPTIME_BUFLEN 256
